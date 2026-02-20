@@ -1,88 +1,133 @@
-# instagram-timer
+# IG Tracker - Instagram 內容成效追蹤
 
-You are an expert full-stack Next.js developer. Generate the COMPLETE, production-ready code for a Next.js 15 application named "IG Tracker" that can be deployed directly to Vercel.
+一個用於追蹤 Instagram 內容觀看數、按讚數和分享數的個人工具，幫助分析內容成長趨勢。
 
-Tech stack (must use exactly):
-- Next.js 15 with App Router and TypeScript
-- Tailwind CSS + shadcn/ui (include all necessary shadcn components: Button, Card, Table, Input, Label, Select, Alert, Progress, Badge, etc.)
-- Prisma ORM + PostgreSQL (compatible with Vercel Postgres)
-- Recharts for line charts
-- lucide-react for icons
-- Server Actions for all form submissions and mutations
-- No authentication (personal tool, keep simple)
-- All UI text must be in Traditional Chinese (繁體中文)
+## 技術棧
 
-Project structure must include:
-- prisma/schema.prisma
-- package.json with all dependencies and scripts (prisma generate, dev, build, etc.)
-- .env.example
-- app/globals.css, app/layout.tsx, app/page.tsx (redirect to dashboard)
-- Full pages under app/: dashboard, add, history, settings
-- components/ folder for reusable UI
-- lib/ folder for utils and db
+- **框架**: Next.js 15 (App Router + TypeScript)
+- **樣式**: Tailwind CSS + shadcn/ui
+- **資料庫**: PostgreSQL (Prisma ORM)
+- **圖表**: Recharts
+- **圖示**: lucide-react
+- **通知**: Sonner
+- **部署**: Vercel
 
-Database schema (Prisma):
-model Content {
-  id          String          @id @default(cuid())
-  identifier  String          @unique // e.g. "Reel 2025-02-20" or short caption
-  type        ContentType     @default(post)
-  postedAt    DateTime        @default(now())
-  snapshots   MetricSnapshot[]
-}
+## 功能
 
-model MetricSnapshot {
-  id         String    @id @default(cuid())
-  contentId  String
-  timestamp  DateTime  @default(now())
-  views      Int
-  likes      Int
-  shares     Int
-  content    Content   @relation(fields: [contentId], references: [id], onDelete: Cascade)
-}
+- **儀表板**: 總覽所有內容數據，包含統計卡片、增長趨勢和互動式圖表
+- **新增資料**: 快速記錄 Instagram 內容的最新觀看數、按讚數和分享數
+- **歷史記錄**: 搜尋、篩選和排序所有歷史快照資料
+- **設定**: 調整目標 Reel 比例，查看資料庫統計
+- **Reel 比例警告**: 當 Reel 比例低於設定目標時顯示警告
+- **深色模式**: 支援淺色/深色主題切換
 
-enum ContentType {
-  reel
-  post
-}
+## 本地開發
 
-Core features:
-1. Dashboard (/):
-   - Cards: 總內容數、目前 Reel 比例 (e.g. 38% with Progress bar), 平均增長率 (last 24h views/likes/shares)
-   - If Reel percentage < target (from settings, default 40), show prominent red Alert: "Reel 比例為 {percent}%，低於目標 {target}%。建議立即發佈新 Reel 以提升曝光與成長！"
-   - Table of recent contents: identifier, type (Badge: 綠色 Reel / 藍色 Post), latest views/likes/shares, growth % from previous snapshot (green/red color)
-   - Select dropdown to view Recharts line chart for any content (views, likes, shares over time)
+### 前置需求
 
-2. Add Data (/add):
-   - Form with Server Action:
-     - Content Identifier (text input, auto-suggest existing)
-     - Type: Select (Reel / 一般帖子)
-     - Views, Likes, Shares (number inputs)
-   - On submit: if identifier new → create Content; else add new MetricSnapshot
-   - Auto timestamp = now()
-   - Success toast + "繼續新增" button
+- Node.js 18+
+- PostgreSQL 資料庫
 
-3. History (/history):
-   - Searchable, sortable Table of all snapshots (columns: 時間, 內容, 類型, Views, Likes, Shares)
-   - Filter by Reel / Post / date range
+### 步驟
 
-4. Settings (/settings):
-   - Number input: 目標 Reel 比例 (0-100, default 40), saved in a simple Settings table or localStorage fallback
-   - Display current DB stats
+1. **複製專案並安裝依賴**
 
-Growth calculation:
-- For each content, sort snapshots by timestamp.
-- Growth % = ((current - previous) / previous) * 100 (handle 0 as N/A)
-- Show hourly growth if multiple entries.
+```bash
+git clone <repo-url>
+cd ig-tracker
+npm install
+```
 
-Additional requirements:
-- Fully responsive, clean modern UI with dark mode support
-- Loading states, error handling, toast notifications (use sonner)
-- All calculations on server side where possible
-- Vercel deployment ready: provide exact steps in a README.md including "npx prisma db push", environment variables, and how to set up Vercel Postgres
+2. **設定環境變數**
 
-Output format:
-1. First, list of commands to run (npx create-next-app, shadcn init, prisma init, etc.)
-2. Then, every file with full path and complete code in markdown code blocks (e.g. ```tsx app/dashboard/page.tsx ... ```)
-3. Finally, a step-by-step deployment guide to Vercel.
+```bash
+cp .env.example .env
+```
 
-Generate the entire project now. Do not omit any file. Make it beautiful, professional and fully functional.
+編輯 `.env` 檔案，填入您的 PostgreSQL 連線字串：
+
+```
+DATABASE_URL="postgresql://user:password@localhost:5432/ig_tracker?schema=public"
+DIRECT_URL="postgresql://user:password@localhost:5432/ig_tracker?schema=public"
+```
+
+3. **初始化資料庫**
+
+```bash
+npx prisma db push
+```
+
+4. **啟動開發伺服器**
+
+```bash
+npm run dev
+```
+
+開啟 [http://localhost:3000](http://localhost:3000) 查看應用程式。
+
+## 部署到 Vercel
+
+### 步驟一：建立 Vercel Postgres 資料庫
+
+1. 前往 [Vercel Dashboard](https://vercel.com/dashboard)
+2. 選擇您的專案（或建立新專案）
+3. 前往 **Storage** 頁籤
+4. 點擊 **Create Database** → 選擇 **Postgres**
+5. 完成建立後，Vercel 會自動設定 `DATABASE_URL` 和相關環境變數
+
+### 步驟二：部署
+
+1. 將程式碼推送到 GitHub 倉庫
+2. 在 Vercel 中匯入該倉庫
+3. 確認以下環境變數已設定：
+   - `DATABASE_URL` (由 Vercel Postgres 自動設定)
+   - `DIRECT_URL` (由 Vercel Postgres 自動設定)
+4. 點擊 **Deploy**
+
+### 步驟三：初始化資料庫結構
+
+部署完成後，在本地執行：
+
+```bash
+# 使用 Vercel 的環境變數
+npx vercel env pull .env.local
+npx prisma db push
+```
+
+或在 Vercel 的設定中設定 Build Command：
+
+```
+prisma generate && prisma db push && next build
+```
+
+## 專案結構
+
+```
+├── app/
+│   ├── globals.css          # 全域樣式和 CSS 變數
+│   ├── layout.tsx           # 根佈局（含導航列和 Toaster）
+│   ├── page.tsx             # 首頁（重定向到儀表板）
+│   ├── loading.tsx          # 全域載入狀態
+│   ├── not-found.tsx        # 404 頁面
+│   ├── dashboard/           # 儀表板頁面
+│   ├── add/                 # 新增資料頁面
+│   ├── history/             # 歷史記錄頁面
+│   └── settings/            # 設定頁面
+├── components/
+│   ├── ui/                  # shadcn/ui 元件
+│   ├── nav.tsx              # 導航列
+│   ├── theme-toggle.tsx     # 深色模式切換
+│   ├── metric-chart.tsx     # Recharts 趨勢圖表
+│   └── loading.tsx          # 載入狀態元件
+├── lib/
+│   ├── db.ts                # Prisma 客戶端
+│   ├── utils.ts             # 工具函數
+│   └── actions.ts           # Server Actions
+├── prisma/
+│   └── schema.prisma        # 資料庫結構定義
+└── package.json
+```
+
+## 授權
+
+MIT
