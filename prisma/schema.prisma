@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ContentType {
+  reel
+  post
+}
+
+model Content {
+  id         String           @id @default(cuid())
+  identifier String           @unique
+  type       ContentType      @default(post)
+  postedAt   DateTime         @default(now())
+  snapshots  MetricSnapshot[]
+
+  @@index([type])
+  @@index([postedAt])
+}
+
+model MetricSnapshot {
+  id        String   @id @default(cuid())
+  contentId String
+  timestamp DateTime @default(now())
+  views     Int
+  likes     Int
+  shares    Int
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([contentId])
+  @@index([timestamp])
+}
+
+model Settings {
+  id              String @id @default("default")
+  reelTargetRatio Int    @default(40)
+}
